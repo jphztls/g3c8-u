@@ -15,9 +15,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 <div class="s" id="a"></div><div class="s" id="b"></div>
 <script>
 /* Parametri URL: ?t=secondi per immagine (8)  ?f=secondi dissolvenza (1.5)
-   ?fit=cover|contain|auto (auto: riempie lo schermo se le proporzioni sono simili, altrimenti immagine intera)  ?shuffle=1 ordine casuale */
+   ?fit=cover|contain|auto (default contain: immagine sempre intera)  ?shuffle=1 ordine casuale */
 const q=new URLSearchParams(location.search);
-const T=(+q.get('t')||8)*1000, F=+q.get('f')||1.5, FIT=q.get('fit')||'auto';
+const T=(+q.get('t')||8)*1000, F=+q.get('f')||1.5, FIT=q.get('fit')||'contain';
 document.documentElement.style.setProperty('--f',F+'s');
 const el=[a,b];let list=[],i=0,cur=0;
 async function load(){
