@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .s.on{opacity:1}
 @font-face{font-family:Nimbus;src:url(NimbusSans-Regular.woff2) format("woff2")}
 .s.p{right:44%;background-position:4vw center}
-#tx{position:fixed;top:0;bottom:0;mix-blend-mode:difference;justify-content:flex-end;text-align:right;right:0;width:44%;display:flex;align-items:center;box-sizing:border-box;padding:0 4vw 0 2vw;color:#fff;font:400 min(5.2vw,9.5vh)/1.08 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
+#tx{position:fixed;top:0;bottom:0;mix-blend-mode:difference;justify-content:flex-end;text-align:right;right:0;width:44%;display:flex;align-items:flex-start;box-sizing:border-box;padding:5vh 4vw 0 2vw;color:#fff;font:400 min(5.2vw,9.5vh)/1.08 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
 #tx.on{opacity:1}
 #tx b,#mq b{font-weight:700}
 #mq{position:fixed;left:0;right:0;mix-blend-mode:difference;height:var(--mh);overflow:hidden;display:flex;align-items:center;color:#fff;font:400 4.4vh/1 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic","PingFang SC","Microsoft YaHei","Noto Sans CJK JP","Geeza Pro","Segoe UI",sans-serif;white-space:nowrap}
@@ -28,34 +28,43 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 <div id="mq"><div id="mqt"></div></div>
 <script>
 /* Parametri URL: ?t=secondi per immagine (8)  ?f=secondi dissolvenza (1.5)
-   ?fit=cover|contain|auto (default contain: immagine sempre intera)  ?shuffle=1 ordine casuale  ?text=0 niente testo accanto alle verticali */
+   ?fit=cover|contain|auto (default contain: immagine sempre intera)  (ordine sempre casuale)  ?text=0 niente testo accanto alle verticali */
 const q=new URLSearchParams(location.search);
 const T=(+q.get('t')||8)*1000, F=+q.get('f')||1.5, FIT=q.get('fit')||'auto';
 (function(){const S='<b dir="ltr">SUPERSPATIAL</b>';
   const L=[['it','Buone feste da '+S],['en','Happy holidays from '+S],['fr','Joyeuses fêtes de la part de '+S],
-    ['ja',S+' より素敵なホリデーを'],['es','Felices fiestas de parte de '+S],['zh',S+' 祝您节日快乐'],['ar','عطلة سعيدة من '+S]];
+    ['ja',S+' より素敵なホリデーを'],['es','Felices fiestas de parte de '+S],['pl','Wesołych świąt od '+S],['zh',S+' 祝您节日快乐'],['ar','عطلة سعيدة من '+S]];
   const set=L.map(([l,t])=>'<span lang="'+l+'"'+(l==='ar'?' dir="rtl"':'')+'>'+t+'</span>').join('');
   [mqt].forEach(e=>{e.innerHTML=set.repeat(6);e.style.setProperty('--d',(+new URLSearchParams(location.search).get('m')||150)+'s')})})();
 const PT=q.get('text')!=='0';
 document.documentElement.style.setProperty('--f',F+'s');
-const el=[a,b];let list=[],i=0,cur=0;
+const el=[a,b];let list=[],cur=0,queue=[],last=null;const info={};
+const url=n=>'img/'+encodeURIComponent(n);
+function pre(u){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u;})}
 async function load(){
   try{const r=await fetch('images.json?'+Date.now(),{cache:'no-store'});const l=await r.json();
-    if(Array.isArray(l)&&l.length){if(q.get('shuffle'))l.sort(()=>Math.random()-.5);list=l;}}catch(e){}
+    if(Array.isArray(l)&&l.length){
+      await Promise.all(l.filter(n=>!(n in info)).map(async n=>{const m=await pre(url(n));info[n]=m?m.naturalWidth<m.naturalHeight:false}));
+      list=l;}}catch(e){}
 }
-function pre(u){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u;})}
+/* Ordine casuale: a ogni giro tutte le immagini escono una volta sola (frequenza uguale),
+   e due verticali non sono mai consecutive (anche tra un giro e l'altro). */
+function shuffled(l){const a=l.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function ok(a,prev){for(let i=0;i<a.length;i++){const p=i?a[i-1]:prev;if(p===null||p===undefined)continue;if(i===0&&a[0]===p&&a.length>1)return false;if(info[a[i]]&&info[p])return false}return true}
+function newCycle(){let a;for(let k=0;k<500;k++){a=shuffled(list);if(ok(a,last))break}return a}
 function fitFor(m){if(FIT!=='auto')return FIT;return m&&m.naturalWidth<m.naturalHeight?'contain':'cover'}
 async function step(){
   if(!list.length){setTimeout(async()=>{await load();step()},3000);return;}
-  const u='img/'+encodeURIComponent(list[i%list.length]);i++;
+  if(!queue.length){await load();queue=newCycle()}
+  const name=queue.shift();last=name;
+  const u=url(name);
   const m=await pre(u);
   const n=el[cur^1],o=el[cur];
   n.style.backgroundSize=fitFor(m);
-  const por=m&&m.naturalWidth/m.naturalHeight<1&&PT;
+  const por=m&&m.naturalWidth<m.naturalHeight&&PT;
   n.classList.toggle('p',!!por);tx.classList.toggle('on',!!por);
   n.style.backgroundImage='url("'+u+'")';
   n.classList.add('on');o.classList.remove('on');cur^=1;
-  if(i%list.length===0)load();
   setTimeout(step,T);
 }
 load().then(step);
