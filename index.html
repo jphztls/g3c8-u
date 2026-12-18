@@ -8,18 +8,17 @@
 <style>
 :root{--mh:9vh}
 html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
-.s{position:fixed;inset:var(--mh) 0;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
+.s{position:fixed;inset:0;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
 .s.on{opacity:1}
 @font-face{font-family:Nimbus;src:url(NimbusSans-Regular.woff2) format("woff2")}
 .s.p{right:44%;background-position:4vw center}
-#tx{position:fixed;top:var(--mh);bottom:var(--mh);justify-content:flex-end;text-align:right;right:0;width:44%;display:flex;align-items:center;box-sizing:border-box;padding:0 4vw 0 2vw;color:#fff;font:400 min(5.2vw,9.5vh)/1.08 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
+#tx{position:fixed;top:0;bottom:0;mix-blend-mode:difference;justify-content:flex-end;text-align:right;right:0;width:44%;display:flex;align-items:center;box-sizing:border-box;padding:0 4vw 0 2vw;color:#fff;font:400 min(5.2vw,9.5vh)/1.08 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;opacity:0;transition:opacity var(--f,1.5s) ease-in-out}
 #tx.on{opacity:1}
-#tx b,#mq b,#mq2 b{font-weight:700}
-#mq,#mq2{position:fixed;left:0;right:0;height:var(--mh);overflow:hidden;display:flex;align-items:center;background:#000;color:#fff;font:400 4.4vh/1 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic","PingFang SC","Microsoft YaHei","Noto Sans CJK JP","Geeza Pro","Segoe UI",sans-serif;white-space:nowrap}
+#tx b,#mq b{font-weight:700}
+#mq{position:fixed;left:0;right:0;mix-blend-mode:difference;height:var(--mh);overflow:hidden;display:flex;align-items:center;color:#fff;font:400 4.4vh/1 Nimbus,"Nimbus Sans","Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic","PingFang SC","Microsoft YaHei","Noto Sans CJK JP","Geeza Pro","Segoe UI",sans-serif;white-space:nowrap}
 #mq{bottom:0}
-#mq2{top:0}
-#mq div,#mq2 div{display:flex;flex:none;animation:mq var(--d,50s) linear infinite}
-#mq span,#mq2 span{flex:none;padding-right:3em}
+#mq div{display:flex;flex:none;animation:mq var(--d,50s) linear infinite}
+#mq span{flex:none;padding-right:3em}
 @keyframes mq{to{transform:translateX(-50%)}}
 </style>
 </head>
@@ -27,17 +26,16 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 <div class="s" id="a"></div><div class="s" id="b"></div>
 <div id="tx"><div>Happy holidays<br>from<br><b>SUPERSPATIAL</b></div></div>
 <div id="mq"><div id="mqt"></div></div>
-<div id="mq2"><div id="mqt2"></div></div>
 <script>
 /* Parametri URL: ?t=secondi per immagine (8)  ?f=secondi dissolvenza (1.5)
    ?fit=cover|contain|auto (default contain: immagine sempre intera)  ?shuffle=1 ordine casuale  ?text=0 niente testo accanto alle verticali */
 const q=new URLSearchParams(location.search);
-const T=(+q.get('t')||8)*1000, F=+q.get('f')||1.5, FIT=q.get('fit')||'contain';
+const T=(+q.get('t')||8)*1000, F=+q.get('f')||1.5, FIT=q.get('fit')||'auto';
 (function(){const S='<b dir="ltr">SUPERSPATIAL</b>';
   const L=[['it','Buone feste da '+S],['en','Happy holidays from '+S],['fr','Joyeuses fêtes de la part de '+S],
     ['ja',S+' より素敵なホリデーを'],['es','Felices fiestas de parte de '+S],['zh',S+' 祝您节日快乐'],['ar','عطلة سعيدة من '+S]];
   const set=L.map(([l,t])=>'<span lang="'+l+'"'+(l==='ar'?' dir="rtl"':'')+'>'+t+'</span>').join('');
-  [mqt,mqt2].forEach(e=>{e.innerHTML=set.repeat(6);e.style.setProperty('--d',(+new URLSearchParams(location.search).get('m')||150)+'s')})})();
+  [mqt].forEach(e=>{e.innerHTML=set.repeat(6);e.style.setProperty('--d',(+new URLSearchParams(location.search).get('m')||150)+'s')})})();
 const PT=q.get('text')!=='0';
 document.documentElement.style.setProperty('--f',F+'s');
 const el=[a,b];let list=[],i=0,cur=0;
@@ -46,7 +44,7 @@ async function load(){
     if(Array.isArray(l)&&l.length){if(q.get('shuffle'))l.sort(()=>Math.random()-.5);list=l;}}catch(e){}
 }
 function pre(u){return new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.onerror=()=>r(null);m.src=u;})}
-function fitFor(m){if(FIT!=='auto'||!m)return FIT==='auto'?'cover':FIT;const d=(m.naturalWidth/m.naturalHeight)/(innerWidth/innerHeight);return Math.max(d,1/d)<1.4?'cover':'contain'}
+function fitFor(m){if(FIT!=='auto')return FIT;return m&&m.naturalWidth<m.naturalHeight?'contain':'cover'}
 async function step(){
   if(!list.length){setTimeout(async()=>{await load();step()},3000);return;}
   const u='img/'+encodeURIComponent(list[i%list.length]);i++;
